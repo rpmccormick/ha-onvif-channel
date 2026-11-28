@@ -9,6 +9,10 @@ Turn a **single camera slot** in **UniFi Protect (including AI Port)**, **Frigat
 - **"Breaking News" Motion-Burst Takeovers (Battery-Safe Preemption):**
   - The instant a motion or doorbell event fires in Home Assistant—even on **cloud-locked / battery cameras with `$0` monthly subscriptions**—the channel flashes a `BREAKING MOTION` slate, streams the live 720p/1080p burst with a timestamped `REC • <CAMERA>` chyron so your local NVR records and runs AI smart detections onto local HDD storage, and cleanly disconnects when done to save battery!
 
+| Regular Programming Mode 1: NOAA Doppler Radar HUD | Regular Programming Mode 2: HA Telemetry Flight Recorder |
+| :---: | :---: |
+| ![NOAA Doppler Radar HUD](docs/preview_weather_radar.jpg) | ![Home Assistant Flight Recorder HUD](docs/preview_ha_telemetry.jpg) |
+
 ```mermaid
 flowchart LR
     subgraph Regular["Regular Programming (Base Mode)"]
