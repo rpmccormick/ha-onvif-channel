@@ -1,0 +1,150 @@
+# ha-onvif-channel — Multi-Channel Broadcast & Motion-Burst Configuration
+# Copy to `config.yaml` and customize for your Home Assistant + NVR setup.
+
+server:
+  advertise_host: "${ADVERTISE_HOST:-}"     # Auto-detected LAN IP when blank
+  rtsp_host: "${RTSP_HOST:-127.0.0.1}"
+  rtsp_port: 8554
+  onvif_user: "${ONVIF_USER:-admin}"
+  onvif_password: "${ONVIF_PASSWORD:-change-me}"
+  runtime_dir: "./runtime"
+  width: 1280
+  height: 720
+  fps: 10
+  vaapi_device: "/dev/dri/renderD128"       # Auto-falls back to libx264 veryfast if unavailable
+
+home_assistant:
+  url: "${HA_URL:-http://homeassistant.local:8123}"
+  token: "${HA_TOKEN:-}"
+
+channels:
+  # ---------------------------------------------------------------------------
+  # CHANNEL 1: Live NOAA Doppler Weather Radar HUD + Eufy RTSP Takeover
+  # ---------------------------------------------------------------------------
+  - id: 1
+    name: "CH1 - Weather & Yard"
+    onvif_port: 8085
+    rtsp_path: "ch1"
+    mac_address: "02:42:ac:10:85:01"
+    serial_number: "HAONVIF-CH1-WX"
+
+    # Regular Programming ("Base Mode"): weather_radar | ha_telemetry | base_camera | idle_slate
+    base_mode:
+      type: "weather_radar"
+      refresh_sec: 60
+      title: "CH1  •  DOPPLER WEATHER & YARD STANDBY"
+      location_label: "OKLAHOMA CITY"
+      station_id: "KTLX"
+      latitude: 35.3331
+      longitude: -97.2778
+      radar_zoom: 9
+      weather_entity: "weather.forecast_home"
+
+    # Event-Driven "Breaking News" Motion-Burst Takeovers (preempts base mode immediately)
+    bursts:
+      - key: "eufy_backyard"
+        label: "EUFY BACKYARD"
+        source_type: "rtsp"                 # webrtc | rtsp | snapshot
+        stream_url: "${EUFY_RTSP_URL:-}"
+        trigger_entities:
+          - "binary_sensor.backyard_eufy_motion"
+        duration_sec: 30
+        cooldown_sec: 60
+
+  # ---------------------------------------------------------------------------
+  # CHANNEL 2: HA Telemetry Flight-Recorder HUD + $0-Plan Ring & SimpliSafe WebRTC Bursts
+  # ---------------------------------------------------------------------------
+  - id: 2
+    name: "CH2 - Entry & Flight Recorder"
+    onvif_port: 8086
+    rtsp_path: "ch2"
+    mac_address: "02:42:ac:10:85:02"
+    serial_number: "HAONVIF-CH2-HUD"
+
+    base_mode:
+      type: "ha_telemetry"
+      refresh_sec: 60
+      title: "CH2  •  HOME FLIGHT RECORDER  (STANDBY)"
+      left_panel_title: "EXTERIOR & CLIMATE"
+      left_entities:
+        - label: "Outdoor Weather"
+          entity_id: "weather.forecast_home"
+          attribute: "temperature"
+          unit: "°F"
+        - label: "Main Thermostat"
+          entity_id: "climate.living_room"
+        - label: "Front Door Lock"
+          entity_id: "lock.front_door"
+        - label: "Garage Door"
+          entity_id: "cover.garage_door"
+        - label: "Solar Production"
+          entity_id: "sensor.solar_power_w"
+          unit: " W"
+      right_panel_title: "INFRASTRUCTURE & SECURITY"
+      right_entities:
+        - label: "Alarm Panel"
+          entity_id: "alarm_control_panel.home_alarm"
+        - label: "Rack UPS Load"
+          entity_id: "sensor.rack_ups_load"
+          unit: "%"
+        - label: "Rack UPS Battery"
+          entity_id: "sensor.rack_ups_battery"
+          unit: "%"
+        - label: "WAN Latency"
+          entity_id: "sensor.internet_ping_ms"
+          unit: " ms"
+        - label: "3D Printer"
+          entity_id: "sensor.printer_status"
+
+    bursts:
+      # Headless WebRTC burst for $0-subscription Ring (via ring-mqtt / HA WebRTC)
+      - key: "ring_front_door"
+        label: "RING FRONT DOOR"
+        source_type: "webrtc"
+        camera_entity: "camera.front_door_live_view"
+        ding_entity: "event.front_door_ding"
+        trigger_entities:
+          - "event.front_door_motion"
+          - "sensor.front_door_last_activity"
+        duration_sec: 25
+        cooldown_sec: 180                   # Battery-safe 3m motion cooldown
+        ding_cooldown_sec: 30               # Fast 30s cooldown on physical doorbell press
+
+      # Headless WebRTC burst for $0-subscription SimpliSafe (via HACS SimpliRTC)
+      - key: "simplisafe_side_yard"
+        label: "SIMPLISAFE SIDE YARD"
+        source_type: "webrtc"
+        camera_entity: "camera.side_yard_camera"
+        trigger_entities:
+          - "event.side_yard_camera_motion"
+        duration_sec: 25
+        cooldown_sec: 180
+
+      # HTTP Snapshot burst example (Yi Cam w/ yi-hack or Klipper/Bambu 3D Printer)
+      - key: "yi_garage_cam"
+        label: "YI GARAGE CAM"
+        source_type: "snapshot"
+        snapshot_url: "${YI_CAM_SNAPSHOT_URL:-}"
+        fps: 2.0
+        trigger_entities:
+          - "binary_sensor.garage_motion"
+        duration_sec: 20
+        cooldown_sec: 60
+
+  # ---------------------------------------------------------------------------
+  # CHANNEL 3: Continuous 24/7 USB V4L2 / RTSP Base Camera + On-Demand API Push
+  # ---------------------------------------------------------------------------
+  - id: 3
+    name: "CH3 - Workshop Cam"
+    onvif_port: 8087
+    rtsp_path: "ch3"
+    mac_address: "02:42:ac:10:85:03"
+    serial_number: "HAONVIF-CH3-CAM"
+    audio_udp_port: 0                       # Set e.g. 8099 to mux 16kHz S16_LE mono PCM over UDP into AAC
+
+    base_mode:
+      type: "base_camera"
+      camera_kind: "v4l2"                   # v4l2 | rtsp | snapshot
+      device: "/dev/video0"                 # Or stream_url: "rtsp://..." for Reolink / Eufy / Yi continuous
+      overlay_entity: "sensor.workshop_temperature"
+      overlay_prefix: "Workshop"

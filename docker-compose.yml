@@ -1,0 +1,22 @@
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: ha-onvif-mediamtx
+    restart: unless-stopped
+    network_mode: host
+
+  ha-onvif-channel:
+    build: .
+    container_name: ha-onvif-channel
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - .env
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./runtime:/app/runtime
+    devices:
+      # Optional Intel/AMD iGPU VAAPI hardware H.264 encoding (auto-falls back to CPU libx264 if absent)
+      - /dev/dri:/dev/dri
+    depends_on:
+      - mediamtx

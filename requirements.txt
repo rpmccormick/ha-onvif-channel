@@ -1,0 +1,5 @@
+Pillow>=10.0.0
+PyYAML>=6.0
+websockets>=12.0
+# Optional for headless Ring / SimpliSafe (SimpliRTC) / Nest WebRTC motion bursts:
+# aiortc>=1.9.0

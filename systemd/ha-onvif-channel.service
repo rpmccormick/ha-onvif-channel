@@ -1,0 +1,15 @@
+[Unit]
+Description=Home Assistant Local Broadcast ONVIF/RTSP Channel Multiplexer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ha-onvif-channel
+EnvironmentFile=-/opt/ha-onvif-channel/.env
+ExecStart=/opt/ha-onvif-channel/.venv/bin/ha-onvif-channel serve --config /opt/ha-onvif-channel/config.yaml
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
